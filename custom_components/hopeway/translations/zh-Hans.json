@@ -1,0 +1,101 @@
+{
+  "config": {
+    "flow_title": "Hopeway 摄像头",
+    "step": {
+      "user": {
+        "title": "添加 Hopeway 摄像头",
+        "description": "输入摄像头的局域网地址和本地密码，出厂默认密码为 123。视频画面由 Frigate 处理；本集成只提供控制和状态实体。",
+        "data": {
+          "host": "主机地址",
+          "port": "TCP 端口",
+          "password": "摄像头本地密码",
+          "name": "名称（可选）",
+          "scan_interval": "轮询间隔（秒）"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新验证 Hopeway 摄像头",
+        "description": "摄像头 {host} 拒绝了保存的密码。",
+        "data": {
+          "password": "摄像头本地密码"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "无法通过 TCP 51503 连接到摄像头。",
+      "invalid_auth": "摄像头拒绝了该本地密码。",
+      "unknown": "与摄像头通信时发生未知错误。"
+    },
+    "abort": {
+      "already_configured": "该摄像头已经配置。",
+      "reauth_successful": "重新验证成功。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hopeway 摄像头选项",
+        "data": {
+          "scan_interval": "轮询间隔（秒）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "motion_detection": {
+        "name": "移动侦测"
+      },
+      "alarm_voice": {
+        "name": "报警语音"
+      },
+      "infrared_led": {
+        "name": "红外灯"
+      },
+      "indicator_led": {
+        "name": "状态指示灯"
+      },
+      "ir_cut": {
+        "name": "滤光片（IR-Cut）"
+      }
+    },
+    "sensor": {
+      "battery": {
+        "name": "电量"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi 名称"
+      },
+      "ip_address": {
+        "name": "IP 地址"
+      },
+      "mac_address": {
+        "name": "MAC 地址"
+      },
+      "firmware": {
+        "name": "固件版本"
+      },
+      "model": {
+        "name": "型号"
+      },
+      "sd_card_status": {
+        "name": "SD 卡状态",
+        "state": {
+          "no_card": "无卡",
+          "normal": "正常",
+          "formatting": "格式化中",
+          "error": "错误",
+          "unknown": "未知"
+        }
+      },
+      "motion_sensitivity": {
+        "name": "移动侦测灵敏度"
+      }
+    },
+    "binary_sensor": {
+      "connectivity": {
+        "name": "连接状态"
+      }
+    }
+  }
+}

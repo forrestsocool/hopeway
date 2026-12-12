@@ -1,0 +1,101 @@
+{
+  "config": {
+    "flow_title": "Hopeway camera",
+    "step": {
+      "user": {
+        "title": "Add Hopeway camera",
+        "description": "Enter the camera's LAN address and local password. The factory default password is 123. Video is handled by Frigate; this integration only exposes control and status entities.",
+        "data": {
+          "host": "Host",
+          "port": "TCP port",
+          "password": "Camera local password",
+          "name": "Name (optional)",
+          "scan_interval": "Poll interval (seconds)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Hopeway camera",
+        "description": "The camera at {host} rejected the saved password.",
+        "data": {
+          "password": "Camera local password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the camera on TCP 51503.",
+      "invalid_auth": "The camera rejected that local password.",
+      "unknown": "Unexpected error while talking to the camera."
+    },
+    "abort": {
+      "already_configured": "This camera is already configured.",
+      "reauth_successful": "Re-authentication was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Hopeway camera options",
+        "data": {
+          "scan_interval": "Poll interval (seconds)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "motion_detection": {
+        "name": "Motion detection"
+      },
+      "alarm_voice": {
+        "name": "Alarm voice"
+      },
+      "infrared_led": {
+        "name": "Infrared LED"
+      },
+      "indicator_led": {
+        "name": "Status LED"
+      },
+      "ir_cut": {
+        "name": "IR-Cut filter"
+      }
+    },
+    "sensor": {
+      "battery": {
+        "name": "Battery"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi SSID"
+      },
+      "ip_address": {
+        "name": "IP address"
+      },
+      "mac_address": {
+        "name": "MAC address"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "model": {
+        "name": "Model"
+      },
+      "sd_card_status": {
+        "name": "SD card status",
+        "state": {
+          "no_card": "No card",
+          "normal": "Normal",
+          "formatting": "Formatting",
+          "error": "Error",
+          "unknown": "Unknown"
+        }
+      },
+      "motion_sensitivity": {
+        "name": "Motion sensitivity"
+      }
+    },
+    "binary_sensor": {
+      "connectivity": {
+        "name": "Connectivity"
+      }
+    }
+  }
+}
