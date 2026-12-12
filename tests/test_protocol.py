@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 from pathlib import Path
@@ -12,8 +13,10 @@ sys.path.insert(
     0, str(Path(__file__).resolve().parents[1] / "custom_components" / "hopeway")
 )
 
+import protocol as protocol_module  # noqa: E402
 from protocol import (  # noqa: E402
     HopewayAuthError,
+    HopewayConnectionError,
     HopewayProtocolError,
     build_payload,
     decode_base64_text,
@@ -39,7 +42,7 @@ def test_build_payload_uses_compact_json_and_crlf_delimiter() -> None:
 
 
 def test_decode_base64_ssid() -> None:
-    assert decode_base64_text("Q01DQ18yLjRH") == "CMCC_2.4G"
+    assert decode_base64_text("ZXhhbXBsZS0yLjRH") == "example-2.4G"
 
 
 def test_decode_base64_rejects_invalid() -> None:
@@ -67,3 +70,36 @@ def test_validate_protocol_error() -> None:
 def test_validate_non_object() -> None:
     with pytest.raises(HopewayProtocolError):
         validate_response([])
+
+
+def test_async_reboot_delegates_to_onvif(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: dict[str, object] = {}
+
+    async def fake_reboot(host: str, port: int, timeout: float) -> str:
+        calls.update(host=host, port=port, timeout=timeout)
+        return "Rebooting in 60 seconds."
+
+    monkeypatch.setattr(protocol_module, "async_system_reboot", fake_reboot)
+    client = protocol_module.HopewayClient(
+        "192.0.2.10", timeout=3.0, onvif_port=16161
+    )
+    assert asyncio.run(client.async_reboot()) == "Rebooting in 60 seconds."
+    assert calls == {"host": "192.0.2.10", "port": 16161, "timeout": 3.0}
+
+
+def test_async_reboot_maps_connection_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_reboot(host: str, port: int, timeout: float) -> str:
+        raise protocol_module.OnvifConnectionError("no route to host")
+
+    monkeypatch.setattr(protocol_module, "async_system_reboot", fake_reboot)
+    with pytest.raises(HopewayConnectionError, match="no route to host"):
+        asyncio.run(protocol_module.HopewayClient("192.0.2.10").async_reboot())
+
+
+def test_async_reboot_maps_protocol_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_reboot(host: str, port: int, timeout: float) -> str:
+        raise protocol_module.OnvifProtocolError("SOAP fault")
+
+    monkeypatch.setattr(protocol_module, "async_system_reboot", fake_reboot)
+    with pytest.raises(HopewayProtocolError, match="SOAP fault"):
+        asyncio.run(protocol_module.HopewayClient("192.0.2.10").async_reboot())

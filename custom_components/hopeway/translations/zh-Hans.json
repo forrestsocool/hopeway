@@ -56,7 +56,12 @@
         "name": "状态指示灯"
       },
       "ir_cut": {
-        "name": "滤光片（IR-Cut）"
+        "name": "滤光片反转（需重启生效）"
+      }
+    },
+    "button": {
+      "reboot": {
+        "name": "重启摄像头"
       }
     },
     "sensor": {

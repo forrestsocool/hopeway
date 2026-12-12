@@ -12,9 +12,20 @@ CONF_SCAN_INTERVAL = "scan_interval"
 
 DEFAULT_PORT = 51503
 DEFAULT_PASSWORD = "123"
+
+# The camera's ONVIF device service, used only for SystemReboot.  It listens on
+# a separate port and accepts anonymous requests.
+ONVIF_PORT = 16161
+ONVIF_DEVICE_SERVICE_PATH = "/onvif/device_service"
+
 DEFAULT_SCAN_INTERVAL = 30
 MIN_SCAN_INTERVAL = 10
 MAX_SCAN_INTERVAL = 300
+
+# How long to skip polling after a reboot command.  The camera is back in
+# 15-40 seconds in practice; staying quiet for a little longer keeps the
+# expected downtime out of the Home Assistant log.
+REBOOT_GRACE_SECONDS = 60
 
 MANUFACTURER = "Hopeway"
 DEFAULT_MODEL = "HW-263"

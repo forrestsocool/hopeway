@@ -56,7 +56,12 @@
         "name": "Status LED"
       },
       "ir_cut": {
-        "name": "IR-Cut filter"
+        "name": "IR-Cut Reverse (Reboot Required)"
+      }
+    },
+    "button": {
+      "reboot": {
+        "name": "Reboot"
       }
     },
     "sensor": {

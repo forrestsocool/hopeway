@@ -3,7 +3,7 @@
 
 Run from the repository root:
 
-    python tools/probe.py 192.168.1.205 --password 123
+    python tools/probe.py 192.0.2.10 --password 123
 """
 
 from __future__ import annotations
@@ -54,3 +54,4 @@ async def _main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(asyncio.run(_main()))
+

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hopeway-ha"
-version = "1.0.0"
+version = "1.1.0"
 description = "Local-only Home Assistant integration for Hopeway HW-263 cameras"
 readme = "README.md"
 requires-python = ">=3.12"

@@ -1,5 +1,9 @@
 """Async client for the Hopeway local JSON protocol on TCP 51503.
 
+Reboot is the one operation that does not use this protocol: the camera
+implements ``tds:SystemReboot`` on its ONVIF device service (TCP 16161), which
+is handled by :mod:`onvif`.
+
 The camera speaks a simple, undocumented request/response protocol:
 
 * connect to TCP 51503;
@@ -41,8 +45,15 @@ try:  # package import inside Home Assistant
         DEFAULT_PORT,
         INFO_TYPE_ALL,
         MAX_RESPONSE_BYTES,
+        ONVIF_PORT,
         PASSWORD_SALT,
         REQUEST_TIMEOUT,
+    )
+    from .onvif import (
+        OnvifConnectionError,
+        OnvifError,
+        OnvifProtocolError,
+        async_system_reboot,
     )
 except ImportError:  # direct import from tools/tests without the HA package
     from const import (  # type: ignore[no-redef]
@@ -59,8 +70,15 @@ except ImportError:  # direct import from tools/tests without the HA package
         DEFAULT_PORT,
         INFO_TYPE_ALL,
         MAX_RESPONSE_BYTES,
+        ONVIF_PORT,
         PASSWORD_SALT,
         REQUEST_TIMEOUT,
+    )
+    from onvif import (  # type: ignore[no-redef]
+        OnvifConnectionError,
+        OnvifError,
+        OnvifProtocolError,
+        async_system_reboot,
     )
 
 _LOGGER = logging.getLogger(__name__)
@@ -166,11 +184,13 @@ class HopewayClient:
         port: int = DEFAULT_PORT,
         *,
         timeout: float = REQUEST_TIMEOUT,
+        onvif_port: int = ONVIF_PORT,
     ) -> None:
         self.host = host
         self.port = port
         self.password = password
         self.timeout = timeout
+        self.onvif_port = onvif_port
         self._lock = asyncio.Lock()
 
     async def async_request(
@@ -329,6 +349,27 @@ class HopewayClient:
         """Validate the host, port and password."""
 
         return await self.async_get_info()
+
+    async def async_reboot(self) -> str:
+        """Reboot the camera through its ONVIF device service.
+
+        The camera acknowledges the request and then drops off the network
+        for roughly 15-30 seconds.  Verified on hardware with
+        ``tds:SystemReboot`` on ``http://<host>:16161/onvif/device_service``;
+        no 51503 command performs a reboot on this firmware.
+        """
+
+        async with self._lock:
+            try:
+                return await async_system_reboot(
+                    self.host, self.onvif_port, self.timeout
+                )
+            except OnvifConnectionError as err:
+                raise HopewayConnectionError(str(err)) from err
+            except OnvifProtocolError as err:
+                raise HopewayProtocolError(str(err)) from err
+            except OnvifError as err:
+                raise HopewayError(str(err)) from err
 
     async def async_close(self) -> None:
         """Close resources (connections are per-request, so this is a no-op)."""

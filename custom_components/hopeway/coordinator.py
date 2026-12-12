@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -16,6 +17,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    REBOOT_GRACE_SECONDS,
     SD_STATUS_NAMES,
     SD_STATUS_NO_CARD,
     SD_STATUS_UNKNOWN,
@@ -153,6 +155,7 @@ class HopewayCoordinator(DataUpdateCoordinator[HopewaySnapshot]):
     ) -> None:
         self.client = client
         self.entry = entry
+        self._reboot_until = 0.0
         scan_interval = int(
             entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
         )
@@ -166,6 +169,14 @@ class HopewayCoordinator(DataUpdateCoordinator[HopewaySnapshot]):
         )
 
     async def _async_update_data(self) -> HopewaySnapshot:
+        if self._reboot_until:
+            if time.monotonic() < self._reboot_until:
+                # The camera was rebooted on purpose and is expected to be
+                # offline.  Do not touch the network (and do not let HA log a
+                # connection error) until the grace period is over.
+                raise UpdateFailed("camera is rebooting")
+            self._reboot_until = 0.0
+
         try:
             info = await self.client.async_get_info()
         except HopewayAuthError as err:
@@ -224,3 +235,20 @@ class HopewayCoordinator(DataUpdateCoordinator[HopewaySnapshot]):
         self.data.ini["ircut_reverse"] = 1 if enabled else 0
         self.async_update_listeners()
         await self.async_request_refresh()
+
+    async def async_reboot(self) -> str:
+        """Reboot the camera and mark the entities unavailable until it is back.
+
+        The camera leaves the network immediately after acknowledging the
+        request.  Polling is suspended for :data:`REBOOT_GRACE_SECONDS` so the
+        expected downtime does not produce connection errors in the HA log;
+        the regular poll interval brings the entities back afterwards.
+        """
+
+        message = await self.client.async_reboot()
+        self._reboot_until = time.monotonic() + REBOOT_GRACE_SECONDS
+        # Mark the entities unavailable without logging: the next scheduled
+        # refresh during the grace period is skipped by _async_update_data.
+        self.last_update_success = False
+        self.async_update_listeners()
+        return message

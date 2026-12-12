@@ -47,7 +47,8 @@ Home Assistant。
 | `switch` | Alarm voice | 摄像头本地报警语音开关 |
 | `switch` | Infrared LED | 红外补光灯开关 |
 | `switch` | Status LED | 状态指示灯开关 |
-| `switch` | IR-Cut filter | 滤光片（IR-Cut）开关，写入 `ircut_reverse` |
+| `switch` | IR-Cut Reverse (Reboot Required) | 滤光片反转，写入 `ircut_reverse`，**重启摄像头后生效** |
+| `button` | Reboot / 重启摄像头 | 通过 ONVIF `tds:SystemReboot` 重启摄像头 |
 
 所有实体归到同一个 HA 设备下，设备信息包含型号、固件、MAC 和配置 URL。
 
@@ -57,7 +58,7 @@ Home Assistant。
 
 | 字段 | 默认值 | 说明 |
 |---|---|---|
-| Host | — | 摄像头局域网 IP，例如 `192.168.1.205` |
+| Host | — | 摄像头局域网 IP，例如 `192.0.2.10` |
 | TCP port | `51503` | 摄像头本地控制端口 |
 | Camera local password | `123` | 摄像头设置里的**本地密码**，不是 Hopeway 云账号密码 |
 | Name | 自动生成 | 可选，自定义设备名称 |
@@ -78,7 +79,7 @@ Home Assistant。
 只读探针（不需要安装 Home Assistant）：
 
 ```bash
-python tools/probe.py 192.168.1.205 --password 123
+python tools/probe.py 192.0.2.10 --password 123
 ```
 
 离线单元测试：
@@ -87,12 +88,33 @@ python tools/probe.py 192.168.1.205 --password 123
 python -m pytest -q
 ```
 
+## 重启摄像头
+
+`button.*_reboot`（中文名「重启摄像头」）通过摄像头 ONVIF 设备服务
+`http://<host>:16161/onvif/device_service` 调用 `tds:SystemReboot`，这是 HW-263 上
+**唯一实测可用的重启方式**：TCP `51503` 私有协议没有重启指令（`SetReboot`、
+`Reboot`、`SetSystemReboot` 等均返回空响应）。
+
+实测（固件 `0.1.3567-20230524`）：摄像头返回 `200` 与
+`Rebooting in 60 seconds.`，随后约 1 秒内离线，15–30 秒后重新上线。集成会把实体
+标记为不可用，并在下一次轮询成功后自动恢复。按钮属于 `CONFIG` 类别，使用纯标准库
+`asyncio` 实现，不引入新的 pip 依赖，也不需要 ONVIF 账号（该端口接受匿名调用）。
+
+## 滤光片反转（需重启生效）
+
+`switch.*_ir_cut` 写入 `GetIpcIniConfig` 的 `ircut_reverse` 字段。该字段**只在
+摄像头启动时读取**，在线写入不会立即移动滤光片，必须再按一次「重启摄像头」
+（或断电重启）才会生效。因此实体显示名已改为「滤光片反转（需重启生效）」/
+`IR-Cut Reverse (Reboot Required)`；`unique_id` 与已有 `entity_id` 保持不变，
+老用户升级后无需重新配置。
+
 ## 限制与注意事项
 
 - **没有 `camera` 实体**，这是刻意设计；请让 Frigate 继续使用 RTSP。
 - **IR-Cut 字段说明**：该固件没有单独的 `ircut` 电源字段，而是通过
   `GetIpcIniConfig` / `SetIpcIniConfig` 的 `ircut_reverse` 控制滤光片方向。
-  `switch.*_ir_cut` 对该字段做 0/1 切换，并在轮询时读回状态。
+  `switch.*_ir_cut` 对该字段做 0/1 切换，并在轮询时读回状态；**写入后需重启摄像头
+  才生效**，详见上文。
 - 摄像头同一时间只建议一个本地控制连接；集成内部用锁串行化所有请求。
 - 不同固件可能裁剪部分可选命令；可选查询失败时只影响对应实体，不会让整个集成离线。
 - 摄像头返回的 `ipc_name` 可能是 GBK 字节，HA 中会回退到配置名称/型号。
@@ -124,3 +146,4 @@ Click the **Open in HACS** badge above, or add
 ## 许可证
 
 [MIT](LICENSE)。本项目与 Hopeway 官方无关，协议字段来自对设备本地流量的分析。
+
