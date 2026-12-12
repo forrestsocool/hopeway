@@ -1,14 +1,14 @@
 {
   "domain": "hopeway",
   "name": "Hopeway Camera",
+  "categories": ["security_safety.cameras"],
   "codeowners": ["@forrestsocool"],
   "config_flow": true,
+  "connectivity": ["network"],
   "documentation": "https://github.com/forrestsocool/hopeway",
   "integration_type": "hub",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/forrestsocool/hopeway/issues",
   "requirements": [],
-  "version": "1.0.0",
-  "categories": ["security_safety.cameras"],
-  "connectivity": ["network"]
+  "version": "1.0.0"
 }
